@@ -131,6 +131,10 @@ Selection::~Selection() = default;
 bool Selection::CanSelect(History *history) {
 	if (!history || history->useTopPromotion()) {
 		return false;
+	} else if (history->peer->isSecretChat()) {
+		// The bulk actions are server requests by InputPeer, which a secret
+		// chat does not have; its own menu carries the local counterparts.
+		return false;
 	}
 	const auto channel = history->peer->asChannel();
 	return !channel || !channel->isCommunity();

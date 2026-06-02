@@ -67,6 +67,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
 
+#include "data/data_secret_chat.h"
 #include "styles/style_chat.h"
 #include "styles/style_dialogs.h"
 #include "styles/style_info.h"
@@ -313,7 +314,10 @@ void TopBarWidget::call(Calls::StartOutgoingCallArgs args) {
 	if (_controller->showFrozenError()) {
 		return;
 	} else if (const auto peer = _activeChat.key.peer()) {
-		if (const auto user = peer->asUser()) {
+		// A secret chat calls its partner (mobile clients show the call
+		// button there too).
+		const auto secret = peer->asSecretChat();
+		if (const auto user = secret ? secret->user() : peer->asUser()) {
 			Core::App().calls().startOutgoingCall(user, std::move(args));
 		}
 	}
@@ -697,6 +701,12 @@ void TopBarWidget::paintTopBar(QPainter &p) {
 			nameleft += skip + st::dialogsChatTypeSkip;
 			namewidth -= skip + st::dialogsChatTypeSkip;
 		}
+		if (namePeer->isSecretChat()) {
+			const auto &icon = st::dialogsSecretChatIcon.icon;
+			icon.paint(p, nameleft, nametop, width(), SecretChatNameFg());
+			nameleft += icon.width() + st::dialogsChatTypeSkip;
+			namewidth -= icon.width() + st::dialogsChatTypeSkip;
+		}
 		const auto history = _activeChat.key.history();
 		const auto badgeWidth = _titleBadge.drawGetWidth(p, {
 			.peer = namePeer,
@@ -723,7 +733,11 @@ void TopBarWidget::paintTopBar(QPainter &p) {
 		});
 		namewidth -= badgeWidth;
 
-		p.setPen(st::dialogsNameFg);
+		if (namePeer->isSecretChat()) {
+			p.setPen(SecretChatNameFg());
+		} else {
+			p.setPen(st::dialogsNameFg);
+		}
 		_title.draw(p, {
 			.position = { nameleft, nametop },
 			.availableWidth = namewidth,
@@ -1448,7 +1462,8 @@ void TopBarWidget::updateControlsVisibility() {
 		&& !_chooseForReportReason);
 	const auto callsEnabled = [&] {
 		if (const auto peer = _activeChat.key.peer()) {
-			if (const auto user = peer->asUser()) {
+			const auto secret = peer->asSecretChat();
+			if (const auto user = secret ? secret->user() : peer->asUser()) {
 				return !user->isSelf()
 					&& !user->isBot()
 					&& !user->isInaccessible()
@@ -1930,6 +1945,9 @@ bool TopBarWidget::trackOnlineOf(not_null<PeerData*> user) const {
 		return false;
 	} else if (peer->isUser()) {
 		return (peer == user);
+	} else if (const auto secret = peer->asSecretChat()) {
+		// The displayed status is the partner's, so refresh when it updates.
+		return (secret->user() == user);
 	} else if (const auto chat = peer->asChat()) {
 		return chat->participants.contains(user->asUser());
 	} else if (const auto channel = peer->asMegagroup()) {
@@ -1950,7 +1968,10 @@ void TopBarWidget::updateOnlineDisplay() {
 	QString text;
 	const auto now = base::unixtime::now();
 	bool titlePeerTextOnline = false;
-	if (const auto user = peer->asUser()) {
+	// A secret chat shows its partner's online status in the top bar.
+	const auto secret = peer->asSecretChat();
+	const auto effectiveUser = secret ? secret->user() : peer->asUser();
+	if (const auto user = effectiveUser) {
 		if (session().supportMode()
 			&& !session().supportHelper().infoCurrent(user).text.empty()) {
 			text = QString::fromUtf8("\xe2\x9a\xa0\xef\xb8\x8f check info");

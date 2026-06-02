@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 class QPainter;
 class HistoryItem;
+class SecretChatData;
 
 namespace Ui {
 class ChatStyle;
@@ -152,6 +153,7 @@ public:
 
 private:
 	void fillAboutGroup();
+	void fillAboutSecretChat(not_null<SecretChatData*> secret);
 	void fillAboutTopic();
 
 	not_null<History*> _history;

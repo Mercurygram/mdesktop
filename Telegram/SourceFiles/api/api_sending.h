@@ -11,12 +11,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtCore/QString>
 
+#include <memory>
 #include <vector>
 
 class History;
 class HistoryItem;
 class PhotoData;
 class DocumentData;
+class SecretChatData;
 struct FilePrepareResult;
 
 namespace Main {
@@ -53,6 +55,23 @@ void SendExistingPhoto(
 	MessageToSend &&message,
 	not_null<PhotoData*> photo,
 	std::optional<MsgId> localMessageId = std::nullopt);
+
+// Whether ForwardToSecretChat() would find something to send: a whitelist, so
+// a media type added upstream later is refused rather than silently dropped.
+// Polls, todo lists, invoices, games, dice, giveaways, stories, wallpapers,
+// gifts, calls and service messages all fail it.
+[[nodiscard]] bool CanForwardToSecretChat(not_null<const HistoryItem*> item);
+
+// The secret layer has no forward: a forwarded item is re-sent as a new
+// encrypted message carrying a copy of its content, the way the Android client
+// does it, so it arrives without a forward header. dropCaption mirrors the
+// NoNamesAndCaptions forward option (the sender name has no wire form here).
+// Returns false when the item carried nothing that could be sent.
+bool ForwardToSecretChat(
+	not_null<SecretChatData*> chat,
+	not_null<HistoryItem*> item,
+	SendAction action,
+	bool dropCaption);
 
 bool SendDice(MessageToSend &message);
 
