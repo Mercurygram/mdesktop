@@ -109,7 +109,7 @@ private:
 	void setupState(not_null<PeerData*> peer, bool showInForum);
 	void setupHandlers(not_null<PeerData*> peer);
 	void setupAddHandler(not_null<UserData*> user);
-	void setupBlockHandler(not_null<UserData*> user);
+	void setupBlockHandler(not_null<PeerData*> peer);
 	void setupNotSpamHandler(not_null<UserData*> user);
 	void setupShareHandler(not_null<UserData*> user);
 	void setupUnarchiveHandler(not_null<PeerData*> peer);

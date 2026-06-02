@@ -1545,7 +1545,10 @@ void MainWidget::showHistory(
 		_controller->window().activate();
 	}
 
-	if (peerId && (OptionUseNewChatView.value() || params.fromNews)) {
+	// Secret chat history is local only; the new view loads from the server.
+	if (peerId
+		&& (OptionUseNewChatView.value() || params.fromNews)
+		&& !peerIsSecretChat(peerId)) {
 		const auto history = session().data().history(peerId);
 		if (showAtMsgId == ShowAndStartBotMsgId) {
 			if (const auto user = history->peer->asUser()) {

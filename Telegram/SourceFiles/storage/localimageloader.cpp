@@ -41,6 +41,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/boxes/confirm_box.h"
 #include "ui/chat/attach/attach_prepare.h"
 #include "ui/image/image_prepare.h"
+#include "ui/text/format_values.h"
 #include "window/themes/window_theme_preview.h"
 
 #include <QtCore/QBuffer>
@@ -1308,6 +1309,15 @@ void FileLoadTask::finish() {
 				: (_result && _result->archive)
 				? tr::lng_folder_archive_failed(tr::now)
 				: tr::lng_send_image_empty(tr::now, lt_name, _filepath)),
+			Ui::LayerOption::KeepOther);
+		removeFromAlbum();
+	} else if (peerIsSecretChat(_result->to.peer)
+		&& _result->filesize > kSecretChatFileSizeLimit) {
+		Ui::show(
+			Ui::MakeInformBox(tr::lng_secret_chat_file_too_big(
+				tr::now,
+				lt_size,
+				Ui::FormatSizeText(kSecretChatFileSizeLimit))),
 			Ui::LayerOption::KeepOther);
 		removeFromAlbum();
 	} else if (_result->filesize > kFileSizePremiumLimit
