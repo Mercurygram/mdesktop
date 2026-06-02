@@ -46,6 +46,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_replies_list.h"
 #include "data/data_saved_messages.h"
 #include "data/data_saved_sublist.h"
+#include "data/data_secret_chat.h"
 #include "data/data_send_action.h"
 #include "data/data_session.h"
 #include "data/data_star_gift.h"
@@ -3482,6 +3483,16 @@ bool History::shouldBeInChatList() const {
 			&& (community->flags() & ChannelDataFlag::CommunityCollapsed);
 	} else if (isPinnedDialog(FilterId())) {
 		return true;
+	} else if (const auto secret = peer->asSecretChat()) {
+		// Secret chats have no server dialog and may have no local messages
+		// yet; keep them in the list whenever their History exists (folder
+		// known), otherwise an empty one would be dropped once its last
+		// message resolves to a known-null. A chat the partner cancelled keeps
+		// its row while it still has history ("Secret chat cancelled"); one
+		// closed with the history deleted leaves the list
+		// (updateChatListExistence re-checks this).
+		return (secret->state() != SecretChatState::Discarded)
+			|| (lastMessage() != nullptr);
 	} else if (const auto channel = peer->asChannel()) {
 		if (!channel->amIn()) {
 			return isTopPromoted();
