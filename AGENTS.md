@@ -1,9 +1,10 @@
-# Agent Guide for Telegram Desktop
+# Agent Guide for Mercurygram Desktop
 
-Repository-wide instructions for coding agents. Codex reads only the first
-32 KiB of this file, so keep it under 30 KiB: state each rule once, and put a
-situational procedure in `.agents/shared/` behind a pointer that names its
-trigger.
+Repository-wide instructions for coding agents working with Mercurygram
+Desktop, an unofficial, privacy and security focused fork of Telegram Desktop.
+Codex reads only the first 32 KiB of this file, so keep it under 30 KiB: state
+each rule once, and put a situational procedure in `.agents/shared/` behind a
+pointer that names its trigger.
 
 ## AI Tasks
 
