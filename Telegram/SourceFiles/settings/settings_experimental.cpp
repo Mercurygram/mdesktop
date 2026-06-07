@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/launcher.h"
 #include "core/sandbox.h"
 #include "data/components/passkeys.h"
+#include "data/components/sponsored_messages.h"
 #include "dialogs/ui/dialogs_layout.h"
 #include "dialogs/dialogs_entry.h"
 #include "dialogs/dialogs_widget.h"
@@ -539,6 +540,13 @@ PreviewRow SetupExperimental(
 			}
 		},
 	};
+
+	// Kept in its own category instead of inside the lists above, so upstream
+	// adding or reordering options there does not touch this line.
+	categories.push_back({
+		u"Mercurygram"_q,
+		{ Data::kOptionRemoveSponsored },
+	});
 
 	auto &other = categories.emplace_back(u"Other"_q).options;
 	if (base::options::lookup<bool>(kOptionFastButtonsMode).value()) {
