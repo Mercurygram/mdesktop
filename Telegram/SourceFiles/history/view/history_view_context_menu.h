@@ -66,6 +66,11 @@ void PopupAtHighlightedMessage(
 	bool rightAligned,
 	std::optional<int> reactionTop = std::nullopt);
 
+void AddMessageDetailsAction(
+	not_null<Ui::PopupMenu*> menu,
+	HistoryItem *item,
+	not_null<Window::SessionController*> controller);
+
 void InsertPollHiddenResultsLabel(not_null<Ui::PopupMenu*> menu);
 void InsertPollVoteRestrictionsLabel(
 	not_null<Ui::PopupMenu*> menu,
