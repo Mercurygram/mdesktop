@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/side_bar_button.h"
 
 namespace Data {
+class ChatFilter;
 struct ChatFilterTitle;
 } // namespace Data
 
@@ -44,6 +45,7 @@ public:
 private:
 	void setup();
 	void refresh();
+	[[nodiscard]] std::vector<Data::ChatFilter> shownFilters() const;
 	void setupList();
 	void updateFavorite();
 	void createFavorite();
