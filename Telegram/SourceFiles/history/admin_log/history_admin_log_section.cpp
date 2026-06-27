@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/admin_log/history_admin_log_section.h"
 
 #include "apiwrap.h"
+#include "base/invoke_queued.h"
 #include "base/timer.h"
 #include "core/shortcuts.h"
 #include "data/data_channel.h"
@@ -150,7 +151,11 @@ void FixedBar::applyFilter(const FilterValue &value) {
 }
 
 void FixedBar::goBack() {
-	_controller->showBackFromStack();
+	// The back button fires its click from AbstractButton::setDown() while
+	// still inside the mouse-press event. showBackFromStack() destroys this
+	// section (and the button) synchronously, so setDown() would return into
+	// a freed button. Post the navigation to run after the event unwinds.
+	InvokeQueued(this, [=] { _controller->showBackFromStack(); });
 }
 
 void FixedBar::showSearch() {
