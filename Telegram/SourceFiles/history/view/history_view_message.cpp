@@ -16,6 +16,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/premium_preview_box.h"
 #include "boxes/share_box.h"
 #include "core/application.h"
+#include "core/mg_settings.h"
 #include "core/click_handler_types.h" // ClickHandlerContext
 #include "core/ui_integration.h"
 #include "core/update_checker.h"
@@ -7439,7 +7440,10 @@ const HistoryMessageEdited *Message::displayedEditBadge() const {
 }
 
 void Message::ensureSummarizeButton() const {
-	if (data()->canBeSummarized()
+	// Mercurygram: hide the AI Summary button so the message text is never
+	// sent to Telegram's messages.summarizeText service.
+	if (!MG::DisableAiSummaries()
+		&& data()->canBeSummarized()
 		&& (context() != Context::MediaEditor)
 		&& !unavailableReasonShown()
 		/*&& item->originalText().text.size() >= kSummarizeThreshold*/) {
