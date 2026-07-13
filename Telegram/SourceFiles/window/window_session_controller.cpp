@@ -52,6 +52,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/click_handler_types.h"
 #include "core/core_screenshot_protection.h"
 #include "core/file_utilities.h"
+#include "core/mg_settings.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
 #include "data/components/gift_auctions.h"
@@ -2241,7 +2242,15 @@ void SessionController::activateFirstChatsFilter() {
 		return;
 	}
 	_filtersActivated = true;
-	const auto id = session().data().chatsFilters().defaultId();
+	// [MG] Open the user-chosen launch folder. The setting is global, so an
+	// id unknown to this account falls back to the account's default folder.
+	const auto &filters = session().data().chatsFilters();
+	const auto launch = FilterId(MG::LaunchFolder());
+	const auto &list = filters.list();
+	const auto id = (launch
+		&& ranges::contains(list, launch, &Data::ChatFilter::id))
+		? launch
+		: filters.defaultId();
 	const auto main = widget()->sessionContent();
 	if (main && !main->isMainSectionShown()) {
 		setActiveChatsFilter(
