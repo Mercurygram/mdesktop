@@ -100,7 +100,7 @@ struct FilterLockMath {
 [[nodiscard]] FilterLockMath ComputeFilterLockMath(
 		not_null<Main::Session*> session,
 		const std::vector<Data::ChatFilter> &list) {
-	const auto reorderAll = session->user()->isPremium();
+	const auto reorderAll = true; // [MG] non-premium folder reorder
 	const auto hasAllTab = ShownHasAllTab(list);
 	const auto maxLimit = (reorderAll ? 1 : 0)
 		+ Data::PremiumLimits(session).dialogFiltersCurrent();
@@ -444,7 +444,8 @@ not_null<Ui::RpWidget*> AddChatFiltersTabsStrip(
 		if ((list.size() <= 1 && !slider->width()) || state->ignoreRefresh) {
 			return;
 		}
-		const auto reorderAll = session->user()->isPremium();
+		// [MG] non-premium folder reorder: no forced "All chats" snap-back.
+		const auto reorderAll = true;
 		if (!reorderAll) {
 			session->data().chatsFilters().moveAllToFront();
 			state->shownList = ShownFilters(session);
