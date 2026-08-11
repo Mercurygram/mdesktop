@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/crc32hash.h"
 #include "base/options.h"
 #include "core/application.h"
+#include "core/mg_lock_on_hide.h"
 #include "core/sandbox.h"
 #include "core/shortcuts.h"
 #include "core/update_channel.h"
@@ -619,6 +620,9 @@ void MainWindow::handleStateChanged(Qt::WindowState state) {
 		&& (Core::App().settings().workMode() == WorkMode::TrayOnly)) {
 		minimizeToTray();
 	}
+	if (state == Qt::WindowMinimized) {
+		MG::MaybeLockOnHide(this);
+	}
 	if (restored && isVisible() && positionInited()) {
 		// Windows can report the state before the restored geometry.
 		if (const auto saved = Core::App().savedWindows()) {
@@ -648,6 +652,7 @@ void MainWindow::handleVisibleChanged(bool visible) {
 		}
 	} else {
 		_maximizedBeforeHide = positionMaximized();
+		MG::MaybeLockOnHide(this);
 	}
 
 	handleVisibleChangedHook(visible);
