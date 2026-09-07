@@ -21,6 +21,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
+#include "core/mg_folders.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
 #include "data/components/sponsored_messages.h"
@@ -5515,7 +5516,7 @@ bool InnerWidget::needCollapsedRowsRefresh() const {
 }
 
 void InnerWidget::editOpenedFilter() {
-	if (_filterId > 0) {
+	if (_filterId != 0) { // [MG] a Mercurygram folder has a negative id.
 		EditExistingFilter(_controller, _filterId);
 	}
 }
@@ -5629,7 +5630,8 @@ void InnerWidget::refreshEmpty() {
 			: EmptyState::None)
 		: (!_filterId && data->contactsLoaded().current())
 		? EmptyState::NoContacts
-		: (_filterId > 0) && data->chatsList()->loaded()
+		// [MG] a Mercurygram folder has a negative id.
+		: (_filterId != 0) && data->chatsList()->loaded()
 		? EmptyState::EmptyFolder
 		: EmptyState::Loading;
 	if (state == EmptyState::None) {
@@ -6992,7 +6994,10 @@ void InnerWidget::setupShortcuts() {
 					: std::clamp(index, 0, filtersCount - 1);
 				request->check(command) && request->handle([=] {
 					const auto id = filters->lookupId(select);
-					const auto &list = filters->list();
+					// [MG] In the shown order, where the premium-locked tail
+					// holds server folders only, so a Mercurygram folder is
+					// never refused as locked.
+					const auto list = MG::LockOrderedFilters(&session());
 					const auto position = int(ranges::find(
 						list,
 						id,

@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/filters/edit_filter_box.h"
 #include "boxes/premium_limits_box.h"
 #include "core/application.h" // primaryWindow
+#include "core/mg_folders.h"
 #include "core/ui_integration.h"
 #include "data/data_channel.h"
 #include "data/data_chat_filters.h"
@@ -213,6 +214,9 @@ void SaveFilterChange(
 		bool add,
 		const QString &chat) {
 	session->data().chatsFilters().set(filter);
+	if (MG::IsMercurygramFolderId(filter.id())) {
+		return; // [MG] Mercurygram folders never reach the server.
+	}
 	const auto name = filter.title();
 	session->api().request(UpdateRequest(filter)).done([=] {
 		const auto account = not_null(&session->account());
@@ -274,11 +278,11 @@ void AddCreateFilterAction(
 		const base::flat_set<not_null<History*>> &chats,
 		Fn<void()> done) {
 	const auto weak = base::make_weak(controller);
-	const auto &list = controller->session().data().chatsFilters().list();
-	const auto limit = [session = &controller->session()] {
-		return Data::PremiumLimits(session).dialogFiltersCurrent();
-	};
-	if ((list.size() - 1) < limit()) {
+	// [MG] The folder count is no longer a reason to hide this entry: only the
+	// folders the server stores count against its limit, and past it the box
+	// below creates a Mercurygram folder instead.
+	const auto offerCreate = true;
+	if (offerCreate) {
 		const auto create = [=] {
 			const auto strong = weak.get();
 			if (!strong) {
@@ -286,9 +290,6 @@ void AddCreateFilterAction(
 			}
 			const auto session = &strong->session();
 			const auto &list = session->data().chatsFilters().list();
-			if ((list.size() - 1) >= limit()) {
-				return;
-			}
 			const auto chooseNextId = [&] {
 				auto id = 2;
 				while (ranges::contains(list, id, &Data::ChatFilter::id)) {
@@ -311,6 +312,12 @@ void AddCreateFilterAction(
 					Fn<void(Data::ChatFilter)> next) {
 				const auto updated = filter.withId(
 					filter.id() ? filter.id() : chooseNextId());
+				// [MG] EditFilterBox hands back a Mercurygram id past the
+				// server limit; such a folder is applied here and never sent.
+				if (MG::IsMercurygramFolderId(updated.id())) {
+					session->data().chatsFilters().set(updated);
+					return;
+				}
 				session->api().request(UpdateRequest(updated)).done([=] {
 					if (next) {
 						next(updated);
@@ -360,7 +367,9 @@ bool ChangeSelectedChats(
 		bool add,
 		Fn<void()> done) {
 	const auto session = &controller->session();
-	const auto &list = session->data().chatsFilters().list();
+	// [MG] In the shown order, where the premium-locked tail holds server
+	// folders only, so a Mercurygram folder is never refused as locked.
+	const auto list = MG::LockOrderedFilters(session);
 	const auto i = ranges::find(list, id, &Data::ChatFilter::id);
 	if (!id || i == end(list)) {
 		return false;
@@ -472,7 +481,9 @@ ChooseFilterValidator::LimitData ChooseFilterValidator::limitReached(
 	const auto limit = _history->owner().pinnedChatsLimit(filterId);
 	const auto &chatsList = always ? i->always() : i->never();
 	return {
+		// [MG] no cap on a Mercurygram folder.
 		.reached = (i != end(list))
+			&& !MG::IsMercurygramFolderId(filterId)
 			&& !ranges::contains(chatsList, _history)
 			&& (chatsList.size() >= limit),
 		.count = int(chatsList.size()),
