@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "boxes/peers/prepare_short_info_box.h" // PrepareShortInfoBox
 #include "boxes/peer_list_controllers.h"
+#include "core/mg_folder_blob.h"
 #include "data/data_channel.h"
 #include "data/data_chat_filters.h"
 #include "data/data_folder.h"
@@ -795,7 +796,11 @@ void FiltersLimitBox(
 	const auto premiumLimit = float64(limits.dialogFiltersPremium());
 	const auto cloud = int(ranges::count_if(
 		session->data().chatsFilters().list(),
-		[](const Data::ChatFilter &f) { return f.id() != FilterId(); }));
+		[](const Data::ChatFilter &f) {
+			// [MG] a Mercurygram folder is not one of the folders this limit
+			// is about, so it does not count towards the number shown.
+			return (f.id() != FilterId()) && !MG::IsMercurygramFolderId(f.id());
+		}));
 	const auto current = float64(filtersCountOverride.value_or(cloud));
 
 	auto text = rpl::combine(
