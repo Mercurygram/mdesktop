@@ -36,6 +36,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
 #include "core/mg_settings.h"
+#include "core/mg_url_cleaner.h"
 #include "core/shortcuts.h"
 #include "data/components/ephemeral_messages.h"
 #include "data/components/factchecks.h"
@@ -1434,7 +1435,10 @@ void AddCopyLinkAction(
 	if (action.isEmpty()) {
 		return;
 	}
-	const auto text = link->copyToClipboardText();
+	const auto copied = link->copyToClipboardText();
+	const auto text = MG::StripTracking()
+		? MG::StripTrackingFromUrl(copied)
+		: copied;
 	menu->addAction(
 		action,
 		[=] { QGuiApplication::clipboard()->setText(text); },
