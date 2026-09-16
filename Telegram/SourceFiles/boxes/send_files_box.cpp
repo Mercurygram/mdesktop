@@ -23,6 +23,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/core_settings.h"
+#include "core/mg_paste.h"
 #include "core/mime_type.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
@@ -2473,7 +2474,8 @@ void SendFilesBox::setupCaption() {
 		if (action == Ui::InputField::MimeAction::Check) {
 			return CanAddFiles(data);
 		} else if (action == Ui::InputField::MimeAction::Insert) {
-			return addFiles(data);
+			return MG::InsertPreparedPaste(_caption.data(), data)
+				|| addFiles(data);
 		}
 		Unexpected("action in MimeData hook.");
 	});

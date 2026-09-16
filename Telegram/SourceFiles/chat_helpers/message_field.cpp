@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/emoji_suggestions_widget.h"
 #include "core/application.h"
 #include "core/core_settings.h"
+#include "core/mg_paste.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
 #include "data/stickers/data_custom_emoji.h"
@@ -1795,6 +1796,9 @@ Ui::InputField::MimeDataHook WrappedMessageFieldMimeHook(
 			const auto text = QString::fromUtf8(
 				data->data(u"application/x-telegram-input-field"_q));
 			field->textCursor().insertText(text);
+			return true;
+		} else if (action == Ui::InputField::MimeAction::Insert
+			&& MG::InsertPreparedPaste(field, data)) {
 			return true;
 		}
 		return originalHook ? originalHook(data, action) : false;

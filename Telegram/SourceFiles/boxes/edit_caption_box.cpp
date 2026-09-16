@@ -23,6 +23,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/core_settings.h"
 #include "core/file_utilities.h"
+#include "core/mg_paste.h"
 #include "core/mime_type.h"
 #include "data/stickers/data_custom_emoji.h"
 #include "data/stickers/data_stickers.h"
@@ -630,7 +631,8 @@ void EditCaptionBox::setupField() {
 			}
 			return data->hasText();
 		} else if (action == Ui::InputField::MimeAction::Insert) {
-			return fileFromClipboard(data);
+			return MG::InsertPreparedPaste(_field.get(), data)
+				|| fileFromClipboard(data);
 		}
 		Unexpected("Action in MimeData hook.");
 	});
