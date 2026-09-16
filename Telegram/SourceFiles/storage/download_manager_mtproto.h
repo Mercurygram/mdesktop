@@ -285,6 +285,7 @@ private:
 	base::flat_set<int64> _resendOffsets;
 
 	MTP::DcId _cdnDcId = 0;
+	bool _refusedCdnRedirect = false;
 	QByteArray _cdnToken;
 	QByteArray _cdnEncryptionKey;
 	QByteArray _cdnEncryptionIV;
