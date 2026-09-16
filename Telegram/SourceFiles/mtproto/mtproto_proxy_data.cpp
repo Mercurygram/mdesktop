@@ -506,12 +506,10 @@ bool ProxyData::supportsCalls() const {
 }
 
 bool ProxyData::tryCustomResolve() const {
-	static const auto RegExp = QRegularExpression(
-		QStringLiteral("^\\d+\\.\\d+\\.\\d+\\.\\d+$")
-	);
-	return (type == Type::Socks5 || type == Type::Mtproto)
-		&& !qthelp::is_ipv6(host)
-		&& !RegExp.match(host).hasMatch();
+	// The custom resolver asks a DNS-over-HTTPS server around the proxy,
+	// showing it the real IP together with the proxy hostname. Leave the
+	// name to the system resolver instead.
+	return false;
 }
 
 bytes::vector ProxyData::secretFromMtprotoPassword() const {

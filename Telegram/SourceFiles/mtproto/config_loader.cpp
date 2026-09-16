@@ -116,14 +116,10 @@ void ConfigLoader::enumerate() {
 }
 
 void ConfigLoader::refreshSpecialLoader() {
-	if (_proxyEnabled || _instance->isKeysDestroyer()) {
-		_specialLoader.reset();
-		return;
-	}
-	if (!_specialLoader
-		|| (!_specialEnumRequest && _specialEndpoints.empty())) {
-		createSpecialLoader();
-	}
+	// The special loader asks DNS-over-HTTPS servers and Google Firestore
+	// for fallback addresses, showing them the real IP. Only the already
+	// known data centers are tried.
+	_specialLoader.reset();
 }
 
 void ConfigLoader::setPhone(const QString &phone) {
