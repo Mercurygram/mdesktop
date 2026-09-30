@@ -32,6 +32,7 @@ if (APPLE
     include(cmake/init_standalone_target.cmake)
 endif()
 include(cmake/lib_ffmpeg.cmake)
+include(cmake/lib_webview_qtwebengine.cmake)
 include(cmake/lib_stripe.cmake)
 include(cmake/lib_tgcalls.cmake)
 include(cmake/lib_fido2.cmake)
