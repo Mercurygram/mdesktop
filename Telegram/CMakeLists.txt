@@ -758,6 +758,8 @@ PRIVATE
     core/mg_paste.h
     core/mg_paste_text.cpp
     core/mg_paste_text.h
+    core/mg_search_query.cpp
+    core/mg_search_query.h
     core/mg_settings.cpp
     core/mg_settings.h
     core/mg_unicode_fold.cpp
