@@ -71,6 +71,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_components.h"
 #include "history/history_item_helpers.h"
 #include "history/history_item_text.h"
+#include "history/mg_message_history.h"
 #include "info/statistics/info_statistics_widget.h"
 #include "info/info_memento.h"
 #include "iv/editor/iv_editor_session.h"
@@ -840,7 +841,8 @@ bool AddReplyToMessageAction(
 	const auto canSendReply = topic
 		? Data::CanSendAnything(topic)
 		: Data::CanSendAnything(peer);
-	const auto canReply = canSendReply || item->allowsForward();
+	const auto canReply = (canSendReply || item->allowsForward())
+		&& !MG::IsDeletedMessage(item); // [MG] Gone from the server.
 	if (!canReply) {
 		return false;
 	}
@@ -1855,6 +1857,9 @@ void AddMessageDetailsAction(
 		not_null<Ui::PopupMenu*> menu,
 		HistoryItem *item,
 		not_null<Window::SessionController*> controller) {
+	if (item) {
+		MG::AddEditHistoryAction(menu, item, controller);
+	}
 	if (!item || !MG::MessageDetails()) {
 		return;
 	}

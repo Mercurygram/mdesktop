@@ -90,6 +90,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_helpers.h"
 #include "history/history_item_text.h"
 #include "history/history_widget.h"
+#include "history/mg_message_history.h"
 #include "info/statistics/info_statistics_widget.h"
 #include "info/info_memento.h"
 #include "iv/editor/iv_editor_session.h"
@@ -6689,6 +6690,8 @@ auto HistoryInner::DelegateMixin()
 bool CanSendReply(not_null<const HistoryItem*> item) {
 	if (item->isEphemeral() && !CanReplyToEphemeral(item)) {
 		return false;
+	} else if (MG::IsDeletedMessage(item)) {
+		return false; // The server no longer has it.
 	}
 	const auto peer = item->history()->peer;
 	if (const auto topic = item->topic()) {

@@ -20,6 +20,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/click_handler_types.h" // ClickHandlerContext
 #include "core/ui_integration.h"
 #include "core/update_checker.h"
+#include "history/mg_message_history.h"
 #include "history/view/media/history_view_media_generic.h"
 #include "history/view/media/history_view_suggest_decision.h"
 #include "history/view/media/history_view_web_page.h"
@@ -1830,6 +1831,19 @@ void Message::draw(QPainter &p, PaintContext context) const {
 
 	const auto item = data();
 	const auto media = this->media();
+
+	// [MG] A message the server deleted, kept here, is drawn faded.
+	const auto mgDeletedOpacity = MG::IsDeletedMessage(item)
+		? p.opacity()
+		: 0.;
+	if (mgDeletedOpacity > 0.) {
+		p.setOpacity(mgDeletedOpacity * 0.6);
+	}
+	const auto mgRestoreOpacity = gsl::finally([&] {
+		if (mgDeletedOpacity > 0.) {
+			p.setOpacity(mgDeletedOpacity);
+		}
+	});
 
 	const auto gestureShift = context.gestureHorizontal.visualTranslationFor(
 		item->id.bare);
