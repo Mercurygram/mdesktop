@@ -77,6 +77,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item.h"
 #include "history/history_item_components.h"
 #include "history/history_streamed_drafts.h"
+#include "history/mg_message_history.h"
 #include "inline_bots/inline_bot_layout_item.h"
 #include "iv/iv_data.h"
 #include "iv/iv_rich_page.h"
@@ -3217,6 +3218,7 @@ void Session::updateEditedMessage(const MTPMessage &data) {
 	if (existing->isLocalUpdateMedia() && data.type() == mtpc_message) {
 		updateExistingMessage(data.c_message());
 	}
+	MG::RememberEditedText(existing);
 	data.match([](const MTPDmessageEmpty &) {
 	}, [&](const MTPDmessageService &data) {
 		existing->applyEdition(data);
@@ -3529,6 +3531,9 @@ void Session::processMessagesDeleted(
 	for (const auto &messageId : data) {
 		const auto i = list ? list->find(messageId.v) : Messages::iterator();
 		if (list && i != list->end()) {
+			if (MG::KeepDeletedMessage(i->second)) {
+				continue;
+			}
 			const auto history = i->second->history();
 			history->rememberDeletedMessage(messageId.v);
 			toDestroy.push_back(i->second);
@@ -3556,6 +3561,9 @@ void Session::processNonChannelMessagesDeleted(const QVector<MTPint> &data) {
 	auto historiesToCheck = base::flat_set<not_null<History*>>();
 	for (const auto &messageId : data) {
 		if (const auto item = nonChannelMessage(messageId.v)) {
+			if (MG::KeepDeletedMessage(item)) {
+				continue;
+			}
 			const auto history = item->history();
 			toDestroy.push_back(item);
 			historiesToCheck.emplace(history);
