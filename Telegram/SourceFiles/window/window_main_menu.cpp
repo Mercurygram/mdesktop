@@ -20,6 +20,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/update_channel.h"
+#include "core/mg_settings.h"
 #include "data/data_changes.h"
 #include "data/data_document_media.h"
 #include "data/data_folder.h"
@@ -759,7 +760,9 @@ void MainMenu::setupMenu() {
 		addBadgedAction(
 			tr::lng_wallet_menu(),
 			{ &st::walletMenuIcon },
-			session->appConfig().value(
+			rpl::combine(
+				session->appConfig().value(),
+				MG::HideWalletValue()
 			) | rpl::map([=] {
 				return session->appConfig().walletAvailable();
 			}) | rpl::distinct_until_changed(),
