@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_peer_values.h"
 
 #include "base/unixtime.h"
+#include "core/mg_vault.h"
 #include "data/data_changes.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
@@ -214,7 +215,9 @@ inline auto DefaultRestrictionValue(
 		not_null<PeerData*> peer,
 		ChatRestrictions rights,
 		bool forbidInForums) {
-	if (const auto user = peer->asUser()) {
+	if (MG::VaultForbids(peer, rights)) {
+		return rpl::single(false);
+	} else if (const auto user = peer->asUser()) {
 		if (user->isRepliesChat() || user->isVerifyCodes()) {
 			return rpl::single(false);
 		}

@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/peers/edit_peer_permissions_box.h"
 #include "boxes/premium_limits_box.h" // FileSizeLimitBox.
 #include "chat_helpers/compose/compose_show.h"
+#include "core/mg_vault.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
 #include "data/data_forum_topic.h"
@@ -238,6 +239,8 @@ bool CanSendAnyOf(
 	if (peer->session().frozen()
 		&& !peer->isFreezeAppealChat()) {
 		return false;
+	} else if (MG::VaultForbids(peer, rights)) {
+		return false;
 	} else if (const auto user = peer->asUser()) {
 		if (user->isInaccessible()
 			|| user->isRepliesChat()
@@ -306,6 +309,10 @@ SendError RestrictionError(
 			.text = tr::lng_frozen_restrict_title(tr::now),
 			.frozen = true,
 		});
+	} else if (const auto vault = MG::VaultRestrictionError(
+			peer,
+			restriction)) {
+		return *vault;
 	} else if (const auto user = peer->asUser()) {
 		if (user->isInaccessible()) {
 			return tr::lng_deleted(tr::now);

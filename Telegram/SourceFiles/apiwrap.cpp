@@ -56,6 +56,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/core_cloud_password.h"
 #include "core/mg_pins.h"
 #include "core/mg_settings.h"
+#include "core/mg_vault.h"
 #include "data/business/data_shortcut_messages.h"
 #include "data/components/credits.h"
 #include "data/components/ephemeral_messages.h"
@@ -2524,7 +2525,10 @@ mtpRequestId ApiWrap::savePreparedDraftToCloud(
 		// messages.saveDraft would do. The local draft is still written by
 		// Storage::Account::writeDrafts, so nothing typed is lost.
 		return 0;
-	} else if (MG::KeepDraftsLocal() && !Data::DraftIsNull(&draft)) {
+	} else if ((MG::KeepDraftsLocal() || MG::IsVaultPeer(history->peer))
+		&& !Data::DraftIsNull(&draft)) {
+		// The encrypted vault keeps drafts here too: a cloud draft would
+		// carry the plaintext of a note to the server.
 		// Clearing a draft stays unguarded on purpose: a draft that reached
 		// the server before the option was turned on has to stay removable,
 		// and an empty draft carries nothing to keep local anyway.
@@ -4696,6 +4700,9 @@ void ApiWrap::sendRichMessage(
 		SendAction action) {
 	Expects(page != nullptr);
 
+	if (MG::VaultRefusesRequest(action.history->peer, false)) {
+		return;
+	}
 	const auto history = action.history;
 	const auto peer = history->peer;
 	const auto ephemeral = !action.options.scheduled
@@ -4757,6 +4764,9 @@ void ApiWrap::sendRichMessage(
 		SendAction action) {
 	Expects(item->history() == action.history);
 
+	if (MG::VaultRefusesRequest(action.history->peer, false)) {
+		return;
+	}
 	action.generateLocal = true;
 	sendAction(action);
 
@@ -4991,6 +5001,10 @@ void ApiWrap::sendMessage(
 		return;
 	}
 
+	if (MG::SendVaultNote(message, localMessageId)) {
+		return;
+	}
+
 	auto action = message.action;
 	action.generateLocal = true;
 	sendAction(action);
@@ -5027,7 +5041,9 @@ void ApiWrap::sendMessage(
 		textWithTags.text,
 		TextUtilities::ConvertTextTagsToEntities(textWithTags.tags)
 	};
-	auto prepareFlags = Ui::ItemTextOptions(
+	// A vault ciphertext is base64url: markdown parsing would eat its
+	// underscores.
+	auto prepareFlags = MG::IsVaultPeer(peer) ? 0 : Ui::ItemTextOptions(
 		history,
 		_session->user()).flags;
 	TextUtilities::PrepareForSending(left, prepareFlags);

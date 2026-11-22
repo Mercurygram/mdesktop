@@ -54,6 +54,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/core_settings.h"
 #include "core/file_utilities.h"
 #include "core/mg_settings.h"
+#include "core/mg_vault.h"
 #include "core/mime_type.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
@@ -2150,7 +2151,8 @@ void HistoryWidget::initFieldAutocomplete() {
 }
 
 InlineBotQuery HistoryWidget::parseInlineBotQuery() const {
-	return (isChoosingTheme() || _editMsgId)
+	// An inline query hands the typed text to a bot.
+	return (isChoosingTheme() || _editMsgId || MG::IsVaultPeer(_peer))
 		? InlineBotQuery()
 		: ParseInlineBotQuery(&session(), _field);
 }
@@ -7618,7 +7620,8 @@ void HistoryWidget::updateAiButtonVisibility() {
 	const auto hidden = !hasEnoughLinesForAi()
 		|| !_send->isVisible()
 		|| !_field->isVisible()
-		|| (_peer && _peer->isSecretChat());
+		|| (_peer && _peer->isSecretChat())
+		|| MG::IsVaultPeer(_peer);
 	if (_aiButton->isHidden() == hidden) {
 		return;
 	}

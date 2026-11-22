@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/random.h"
 #include "boxes/abstract_box.h" // Ui::show().
 #include "core/application.h"
+#include "core/mg_vault.h"
 #include "data/business/data_shortcut_messages.h"
 #include "data/components/scheduled_messages.h"
 #include "data/components/welcome_messages.h"
@@ -316,11 +317,37 @@ mtpRequestId EditMessage(
 	const auto session = &item->history()->session();
 	const auto api = &session->api();
 
-	const auto text = textWithEntities.text;
-	const auto sentEntities = EntitiesToMTP(
-		session,
-		textWithEntities.entities,
-		ConvertOption::SkipLocal);
+	// In the encrypted vault the server gets a ciphertext, never the text,
+	// its entities or a link preview of it.
+	const auto vaultText = MG::VaultEditText(
+		item,
+		textWithEntities,
+		inputMedia.has_value());
+	if (vaultText && vaultText->isEmpty()) {
+		const auto requestId = -1;
+		crl::on_main(session, [=] {
+			const auto type = u"MG_VAULT_REFUSED"_q;
+			if constexpr (ErrorWithId<FailCallback>) {
+				fail(type, requestId);
+			} else if constexpr (ErrorWithoutId<FailCallback>) {
+				fail(type);
+			} else if constexpr (WithoutCallback<FailCallback>) {
+				fail();
+			} else {
+				t_bad_callback(fail);
+			}
+		});
+		return requestId;
+	} else if (vaultText) {
+		webpage = Data::WebPageDraft{ .removed = true };
+	}
+	const auto text = vaultText.value_or(textWithEntities.text);
+	const auto sentEntities = vaultText
+		? MTP_vector<MTPMessageEntity>()
+		: EntitiesToMTP(
+			session,
+			textWithEntities.entities,
+			ConvertOption::SkipLocal);
 	const auto media = item->media();
 
 	const auto updateRecentStickers = inputMedia.has_value()

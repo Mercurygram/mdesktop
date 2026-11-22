@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/calls_instance.h"
 #include "core/application.h"
 #include "core/click_handler_types.h" // ClickHandlerContext.
+#include "core/mg_vault.h"
 #include "data/components/ephemeral_messages.h"
 #include "data/components/sponsored_messages.h"
 #include "data/notify/data_notify_settings.h"
@@ -123,6 +124,17 @@ Data::SendError GetErrorForSending(
 	const auto messageLengthLimit = Data::PremiumLimits(
 		&thread->owningHistory()->session()
 	).messageLengthCurrent();
+	// Forwarded messages, stories and rich messages would reach the
+	// encrypted vault in the clear; a text waits there while it is locked.
+	if (const auto error = MG::VaultSendError(
+			peer,
+			request.text && !request.text->empty(),
+			(request.story
+				|| request.richMessage
+				|| (request.forward && !request.forward->empty())));
+		!error.isEmpty()) {
+		return error;
+	}
 	if (request.story) {
 		if (const auto error = request.story->errorTextForForward(thread)) {
 			return error;

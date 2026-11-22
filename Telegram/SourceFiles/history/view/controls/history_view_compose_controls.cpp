@@ -43,6 +43,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/mg_settings.h"
+#include "core/mg_vault.h"
 #include "core/mg_url_cleaner.h"
 #include "core/core_settings.h"
 #include "core/shortcuts.h"
@@ -6508,7 +6509,9 @@ bool ComposeControls::hasSilentBroadcastToggle() const {
 }
 
 InlineBotQuery ComposeControls::parseInlineBotQuery() const {
-	return isEditingMessage()
+	// An inline query hands the typed text to a bot.
+	return (isEditingMessage()
+			|| (_history && MG::IsVaultPeer(_history->peer)))
 		? InlineBotQuery()
 		: ParseInlineBotQuery(&session(), _field);
 }
