@@ -418,6 +418,8 @@ PRIVATE
     boxes/max_invite_box.h
     boxes/message_video_edit.cpp
     boxes/message_video_edit.h
+    boxes/mg_vault_box.cpp
+    boxes/mg_vault_box.h
     boxes/moderate_messages_box.cpp
     boxes/moderate_messages_box.h
     boxes/music_attach_box.cpp
@@ -760,6 +762,10 @@ PRIVATE
     core/mg_unicode_fold.h
     core/mg_url_cleaner.cpp
     core/mg_url_cleaner.h
+    core/mg_vault.cpp
+    core/mg_vault.h
+    core/mg_vault_crypto.cpp
+    core/mg_vault_crypto.h
     core/phone_click_handler.cpp
     core/phone_click_handler.h
     core/private_temp_directory.h
@@ -2944,6 +2950,8 @@ PRIVATE
     window/window_peer_menu_contact.h
     window/window_peer_menu_secret.cpp
     window/window_peer_menu_secret.h
+    window/window_peer_menu_vault.cpp
+    window/window_peer_menu_vault.h
     window/window_restore_shell.cpp
     window/window_restore_shell.h
     window/window_saved_windows.cpp

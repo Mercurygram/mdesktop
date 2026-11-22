@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "apiwrap.h"
 #include "core/application.h"
 #include "core/core_settings.h"
+#include "core/mg_vault.h"
 #include "data/data_changes.h"
 #include "data/data_channel.h"
 #include "data/data_flags.h"
@@ -52,7 +53,7 @@ TranslateTracker::~TranslateTracker() {
 
 void TranslateTracker::setup() {
 	const auto peer = _history->peer;
-	if (peer->isSecretChat()) {
+	if (peer->isSecretChat() || MG::IsVaultPeer(peer)) {
 		// Never offer (or run) server translation on end-to-end text.
 		return;
 	}

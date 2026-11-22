@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/random.h"
 #include "base/unixtime.h"
 #include "core/application.h"
+#include "core/mg_vault.h"
 #include "data/business/data_shortcut_messages.h"
 #include "data/components/ephemeral_messages.h"
 #include "data/components/scheduled_messages.h"
@@ -1276,7 +1277,14 @@ int Histories::sendPreparedMessage(
 			return id;
 		}
 	}
-	return v::match(message(history, realReplyTo), [&](const auto &request) {
+	auto prepared = message(history, realReplyTo);
+	if (MG::VaultRefusesRequest(
+			history->peer,
+			v::is<MTPmessages_SendMessage>(prepared))) {
+		fail(MTP::Error::Local(u"MG_VAULT_REFUSED"_q, QString()), {});
+		return 0;
+	}
+	return v::match(prepared, [&](const auto &request) {
 		const auto type = RequestType::Send;
 		return sendRequest(history, type, [=](Fn<void()> finish) {
 			const auto session = &_owner->session();
