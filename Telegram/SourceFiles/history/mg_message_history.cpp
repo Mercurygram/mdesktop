@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/unixtime.h"
 #include "core/mg_settings.h"
+#include "core/mg_vault.h"
 #include "data/data_media_types.h"
 #include "data/data_peer.h"
 #include "data/data_session.h"
@@ -80,7 +81,9 @@ struct Entry {
 	if (!KeepDeletedMessages()
 		|| item->isService()
 		|| item->ttlDestroyAt()
-		|| item->history()->peer->isSecretChat()) {
+		|| item->history()->peer->isSecretChat()
+		// Kept revisions are plaintext: the vault notes stay out of them.
+		|| IsVaultPeer(item->history()->peer)) {
 		return false;
 	}
 	const auto media = item->media();
