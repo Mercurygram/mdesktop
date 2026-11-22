@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/translate_box_content.h"
 #include "chat_helpers/message_field.h"
 #include "core/ui_integration.h"
+#include "core/mg_vault.h"
 #include "data/data_peer.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
@@ -187,7 +188,10 @@ void AddFieldSelectionActions(
 		const auto cursor = field->textCursor();
 		const auto from = cursor.selectionStart();
 		const auto till = cursor.selectionEnd();
-		if (!current || current->isSecretChat() || from == till) {
+		if (!current
+			|| current->isSecretChat()
+			|| IsVaultPeer(current)
+			|| from == till) {
 			return;
 		}
 		const auto selected = field->getTextWithTagsPart(from, till);

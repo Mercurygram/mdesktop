@@ -36,6 +36,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
 #include "core/mg_settings.h"
+#include "core/mg_vault.h"
 #include "core/phone_click_handler.h"
 #include "data/components/factchecks.h"
 #include "data/components/sponsored_messages.h"
@@ -3512,6 +3513,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			}
 			if (item
 				&& !item->history()->peer->isSecretChat()
+				&& !MG::IsVaultPeer(item->history()->peer)
 				&& !Ui::SkipTranslate(selectedText.rich)) {
 				const auto peer = item->history()->peer;
 				_menu->addAction(tr::lng_context_translate_selected({}), [=] {
@@ -3681,6 +3683,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			}
 			if (item
 				&& !item->history()->peer->isSecretChat()
+				&& !MG::IsVaultPeer(item->history()->peer)
 				&& !Ui::SkipTranslate(selectedText.rich)) {
 				const auto peer = item->history()->peer;
 				_menu->addAction(tr::lng_context_translate_selected({}), [=] {
@@ -3802,7 +3805,8 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 							: item->originalText();
 						if (!translate.text.isEmpty()
 							&& !Ui::SkipTranslate(translate)
-							&& !peer->isSecretChat()) {
+							&& !peer->isSecretChat()
+							&& !MG::IsVaultPeer(peer)) {
 							_menu->addAction(tr::lng_context_translate(tr::now), [=] {
 								const auto item = session->data().message(itemId);
 								if (!item

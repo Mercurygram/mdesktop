@@ -9,7 +9,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "settings/settings_common_session.h"
 
+#include "boxes/mg_vault_box.h"
 #include "core/mg_settings.h"
+#include "core/mg_vault.h"
 #include "data/data_chat_filters.h"
 #include "data/data_session.h"
 #include "lang/lang_keys.h"
@@ -381,6 +383,66 @@ void BuildPrivacySection(SectionBuilder &builder) {
 	}, MG::TemporaryKeyExpiresInValue() | rpl::map(refused));
 }
 
+// The vault row says where this device stands and opens the vault, sets it
+// up or asks for the passphrase; the lock row shows only while unlocked.
+void BuildVaultSection(SectionBuilder &builder) {
+	builder.addDivider();
+	builder.addSkip();
+	builder.addSubsectionTitle(tr::lng_mg_vault());
+
+	const auto controller = builder.controller();
+	const auto session = controller ? &controller->session() : nullptr;
+	auto label = rpl::producer<QString>();
+	auto unlocked = rpl::producer<bool>(rpl::single(false));
+	if (session) {
+		const auto changes = [=] {
+			return rpl::single(rpl::empty) | rpl::then(MG::VaultChanges(session));
+		};
+		label = changes() | rpl::map([=] {
+			return MG::VaultUnlocked(session)
+				? tr::lng_mg_vault_unlocked(tr::now)
+				: MG::VaultKnown(session)
+				? tr::lng_mg_vault_locked(tr::now)
+				: tr::lng_mg_vault_none(tr::now);
+		});
+		unlocked = changes() | rpl::map([=] {
+			return MG::VaultUnlocked(session);
+		});
+	}
+	builder.addButton({
+		.id = u"mercurygram/vault"_q,
+		.title = tr::lng_mg_vault(),
+		.st = &st::settingsButtonNoIcon,
+		.label = std::move(label),
+		.onClick = [=] {
+			if (controller) {
+				MG::OpenOrSetUpVault(controller);
+			}
+		},
+		.keywords = {
+			u"vault"_q,
+			u"notes"_q,
+			u"encrypted"_q,
+			u"privacy"_q,
+		},
+	});
+	builder.addButton({
+		.id = u"mercurygram/vault_lock"_q,
+		.title = tr::lng_mg_vault_lock(),
+		.st = &st::settingsButtonNoIcon,
+		.onClick = [=] {
+			if (session) {
+				MG::LockVault(session);
+			}
+		},
+		.keywords = { u"vault"_q, u"lock"_q },
+		.shown = std::move(unlocked),
+	});
+
+	builder.addSkip(st::settingsCheckboxesSkip);
+	builder.addDividerText(tr::lng_mg_vault_about());
+}
+
 void BuildTranslationSection(SectionBuilder &builder) {
 	builder.addDivider();
 	builder.addSkip();
@@ -406,6 +468,7 @@ void BuildMercurygramSectionContent(SectionBuilder &builder) {
 	BuildGeneralSection(builder);
 	BuildMediaSection(builder);
 	BuildPrivacySection(builder);
+	BuildVaultSection(builder);
 	BuildTranslationSection(builder);
 }
 
