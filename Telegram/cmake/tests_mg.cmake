@@ -193,3 +193,30 @@ set_target_properties(
 )
 
 add_dependencies(Telegram test_mg_mozhi)
+
+# Encrypted vault crypto and formats, with the known-answer vector of
+# MercurygramVault.md. QtCore plus OpenSSL for scrypt and AES-GCM.
+add_executable(test_mg_vault)
+init_target(test_mg_vault "(tests)")
+
+target_include_directories(test_mg_vault PRIVATE ${src_loc})
+
+nice_target_sources(test_mg_vault ${src_loc}
+PRIVATE
+    tests/test_mg_vault.cpp
+    core/mg_vault_crypto.cpp
+    core/mg_vault_crypto.h
+)
+
+target_link_libraries(test_mg_vault
+PRIVATE
+    desktop-app::external_qt
+    desktop-app::external_openssl
+)
+
+set_target_properties(
+    test_mg_vault
+    PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
+)
+
+add_dependencies(Telegram test_mg_vault)

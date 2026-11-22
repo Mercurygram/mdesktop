@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_peer_menu.h"
 #include "window/window_peer_menu_secret.h"
+#include "window/window_peer_menu_vault.h"
 
 #include "api/api_blocked_peers.h"
 #include "api/api_chat_filters.h"
@@ -2052,6 +2053,7 @@ void Filler::fillContextMenuActions(Fn<void()> selectChat) {
 	}
 	addDeleteChat();
 	AddSecretChatActions(_controller, _peer, _addAction);
+	AddVaultActions(_controller, _peer, _addAction);
 	addLeaveChat();
 	addDeleteTopic();
 }
@@ -2095,6 +2097,7 @@ void Filler::fillHistoryActions() {
 	addClearHistory();
 	addDeleteChat();
 	AddSecretChatActions(_controller, _peer, _addAction);
+	AddVaultActions(_controller, _peer, _addAction);
 	addLeaveChat();
 }
 
