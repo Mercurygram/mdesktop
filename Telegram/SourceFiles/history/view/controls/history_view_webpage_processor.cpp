@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/unixtime.h"
 #include "core/mg_settings.h"
+#include "core/mg_vault.h"
 #include "data/data_chat_participant_status.h"
 #include "data/data_file_origin.h"
 #include "data/data_session.h"
@@ -365,7 +366,7 @@ void WebpageProcessor::checkNow(bool force) {
 }
 
 void WebpageProcessor::checkPreview() {
-	if (_history->peer->isSecretChat()) {
+	if (_history->peer->isSecretChat() || MG::IsVaultPeer(_history->peer)) {
 		// A typed link must never be resolved through the server
 		// (messages.getWebPagePreview names it in plaintext).
 		return;
