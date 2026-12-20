@@ -997,6 +997,19 @@ void Application::badMtprotoConfigurationError(const MTP::ProxyData &proxy) {
 void Application::startLocalStorage() {
 	Ui::GL::DetectLastCheckCrash();
 	Local::start();
+	// qtwayland draws no client side decorations on a Vulkan surface, so
+	// the Qt window frame needs the OpenGL renderer on compositors without
+	// server side decorations. The renderer probe is lazy and has not run
+	// yet, so no restart is needed.
+	if (Platform::NativeFrameNeedsOpenGL()
+		&& settings().nativeWindowFrame()) {
+		auto &vulkan = base::options::lookup<bool>(
+			Ui::GL::kOptionEnableVulkanRhi);
+		if (vulkan.relevant() && vulkan.value()) {
+			LOG(("RHI: Qt window frame is on, disabling Vulkan."));
+			vulkan.set(false);
+		}
+	}
 	_saveSettingsTimer.emplace([=] { saveSettings(); });
 	settings().saveDelayedRequests() | rpl::on_next([=] {
 		saveSettingsDelayed();

@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/platform/base_platform_custom_app_icon.h"
 #include "base/platform/base_platform_info.h"
 #include "base/call_delayed.h"
+#include "base/options.h"
 #include "base/screen_reader_state.h"
 #include "boxes/about_box.h"
 #include "boxes/auto_download_box.h"
@@ -333,6 +334,34 @@ void BindTitleChatIconCheckbox(not_null<Ui::Checkbox*> checkbox) {
 }
 #endif // Q_OS_MACOS
 
+// qtwayland draws no client side decorations on a Vulkan surface, so the
+// Qt window frame needs the OpenGL renderer on compositors without server
+// side decorations. Offer a restart with Vulkan off; if declined,
+// Application::startLocalStorage() turns it off at the next start.
+void SetNativeWindowFrame(bool enabled) {
+	Core::App().settings().setNativeWindowFrame(enabled);
+	Core::App().saveSettingsDelayed();
+	if (!enabled
+		|| !Platform::NativeFrameNeedsOpenGL()
+		|| !Ui::GL::WidgetsRhiVulkan()) {
+		return;
+	}
+	const auto window = Core::App().activeWindow();
+	if (!window) {
+		return;
+	}
+	window->show(Ui::MakeConfirmBox({
+		.text = tr::lng_mg_qt_frame_needs_opengl(),
+		.confirmed = [] {
+			base::options::lookup<bool>(
+				Ui::GL::kOptionEnableVulkanRhi).set(false);
+			Local::writeSettings();
+			Core::Restart();
+		},
+		.confirmText = tr::lng_settings_restart_now(),
+	}));
+}
+
 void BuildWindowTitleSection(SectionBuilder &builder) {
 	const auto settings = &Core::App().settings();
 
@@ -421,8 +450,7 @@ void BuildWindowTitleSection(SectionBuilder &builder) {
 			) | rpl::filter([](bool checked) {
 				return (checked != Core::App().settings().nativeWindowFrame());
 			}) | rpl::on_next([=](bool checked) {
-				Core::App().settings().setNativeWindowFrame(checked);
-				Core::App().saveSettingsDelayed();
+				SetNativeWindowFrame(checked);
 			}, nativeFrame->lifetime());
 		}
 	}
@@ -1662,8 +1690,7 @@ void SetupWindowTitleContent(
 		) | rpl::filter([](bool checked) {
 			return (checked != Core::App().settings().nativeWindowFrame());
 		}) | rpl::on_next([=](bool checked) {
-			Core::App().settings().setNativeWindowFrame(checked);
-			Core::App().saveSettingsDelayed();
+			SetNativeWindowFrame(checked);
 		}, nativeFrame->lifetime());
 	}
 }
