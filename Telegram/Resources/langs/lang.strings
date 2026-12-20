@@ -2113,6 +2113,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_mg_vault_text_only" = "Only text can be sent to the encrypted vault.";
 "lng_mg_vault_too_long" = "Too long to edit as one note.";
 "lng_mg_vault_searching" = "Looking for your vault…";
+"lng_mg_qt_frame_needs_opengl" = "The Qt window frame needs the OpenGL renderer. Restart now?";
 
 "lng_profile_export_chat" = "Export chat history";
 "lng_profile_export_topic" = "Export topic history";

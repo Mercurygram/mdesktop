@@ -61,6 +61,7 @@ void AutostartRequestStateFromSystem(Fn<void(bool)> callback);
 void AutostartToggle(bool enabled, Fn<void(bool)> done = nullptr);
 [[nodiscard]] bool AutostartSkip();
 [[nodiscard]] bool TrayIconSupported();
+[[nodiscard]] bool NativeFrameNeedsOpenGL();
 [[nodiscard]] bool SkipTaskbarSupported();
 [[nodiscard]] bool ScreenshotProtectionSupported();
 [[nodiscard]] bool AmbientScreenshotProtectionSupported();

@@ -14,6 +14,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/platform/linux/base_linux_xcb_utilities.h"
 #include "base/platform/linux/base_linux_xdp_utilities.h"
 #include "base/platform/linux/base_linux_app_launch_context.h"
+#include "base/platform/linux/base_linux_library.h"
 #include "base/platform/base_platform_process.h"
 #include "lang/lang_keys.h"
 #include "core/launcher.h"
@@ -45,6 +46,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <sys/types.h>
 #include <sys/un.h>
 #include <cstdlib>
+#include <cstring>
 #include <unistd.h>
 #include <dirent.h>
 #include <pwd.h>
@@ -601,6 +603,89 @@ void PortalCheckScheme(
 		: QByteArray();
 }
 
+// Looks for a Wayland global by name with a throwaway registry, the way
+// lib_ui does it: libwayland-client is loaded at runtime and its types are
+// kept opaque, so no wayland-client.h is needed. Binds nothing.
+[[nodiscard]] std::optional<bool> WaylandHasGlobal(
+		void *display,
+		const char *wanted) {
+	const auto lib = base::Platform::LoadLibrary("libwayland-client.so.0");
+	if (!lib || !display) {
+		return std::nullopt;
+	}
+	auto marshalFlags = (void*(*)(
+		void*,
+		uint32_t,
+		const void*,
+		uint32_t,
+		uint32_t,
+		...))nullptr;
+	auto addListener = (int(*)(void*, void(**)(void), void*))nullptr;
+	auto destroy = (void(*)(void*))nullptr;
+	auto getVersion = (uint32_t(*)(void*))nullptr;
+	auto roundtrip = (int(*)(void*))nullptr;
+	const auto registryInterface = base::Platform::LoadSymbolGeneric(
+		lib,
+		"wl_registry_interface");
+	if (!base::Platform::LoadSymbol(
+			lib,
+			"wl_proxy_marshal_flags",
+			marshalFlags)
+		|| !base::Platform::LoadSymbol(
+			lib,
+			"wl_proxy_add_listener",
+			addListener)
+		|| !base::Platform::LoadSymbol(lib, "wl_proxy_destroy", destroy)
+		|| !base::Platform::LoadSymbol(
+			lib,
+			"wl_proxy_get_version",
+			getVersion)
+		|| !base::Platform::LoadSymbol(
+			lib,
+			"wl_display_roundtrip",
+			roundtrip)
+		|| !registryInterface) {
+		return std::nullopt;
+	}
+
+	// wl_display.get_registry is request 1.
+	const auto registry = marshalFlags(
+		display,
+		1,
+		registryInterface,
+		getVersion(display),
+		0,
+		nullptr);
+	if (!registry) {
+		return std::nullopt;
+	}
+	struct State {
+		const char *wanted = nullptr;
+		bool found = false;
+	};
+	struct Listener {
+		void (*global)(void*, void*, uint32_t, const char*, uint32_t);
+		void (*globalRemove)(void*, void*, uint32_t);
+	};
+	static auto listener = Listener{
+		[](void *data, void*, uint32_t, const char *name, uint32_t) {
+			const auto state = static_cast<State*>(data);
+			if (name && !std::strcmp(name, state->wanted)) {
+				state->found = true;
+			}
+		},
+		[](void*, void*, uint32_t) {},
+	};
+	auto state = State{ .wanted = wanted };
+	addListener(
+		registry,
+		reinterpret_cast<void(**)(void)>(&listener),
+		&state);
+	const auto ok = (roundtrip(display) >= 0);
+	destroy(registry);
+	return ok ? std::make_optional(state.found) : std::nullopt;
+}
+
 } // namespace
 
 namespace Platform {
@@ -704,6 +789,27 @@ bool AutostartSkip() {
 
 bool TrayIconSupported() {
 	return QSystemTrayIcon::isSystemTrayAvailable();
+}
+
+bool NativeFrameNeedsOpenGL() {
+	// qtwayland asks for server side decorations only when the compositor
+	// offers zxdg_decoration_manager_v1. Without it the Qt window frame is
+	// drawn client side, which qtwayland cannot do on a Vulkan surface.
+	static const auto result = [] {
+		if (!IsWayland()) {
+			return false;
+		}
+		using namespace QNativeInterface;
+		const auto native = qApp->nativeInterface<QWaylandApplication>();
+		if (!native) {
+			return false;
+		}
+		const auto has = WaylandHasGlobal(
+			native->display(),
+			"zxdg_decoration_manager_v1");
+		return has.has_value() && !*has;
+	}();
+	return result;
 }
 
 bool SkipTaskbarSupported() {

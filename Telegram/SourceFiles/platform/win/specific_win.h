@@ -32,6 +32,10 @@ inline bool TrayIconSupported() {
 	return true;
 }
 
+inline bool NativeFrameNeedsOpenGL() {
+	return false;
+}
+
 inline bool SkipTaskbarSupported() {
 	return true;
 }
