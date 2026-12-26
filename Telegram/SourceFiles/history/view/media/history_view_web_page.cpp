@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
+#include "core/mg_settings.h"
 #include "core/ui_integration.h"
 #include "countries/countries_instance.h"
 #include "data/components/sponsored_messages.h"
@@ -536,7 +537,7 @@ QSize WebPage::countOptimalSize() {
 		}
 	}
 
-	if (_hasLogEntryPreview && !_previewLink) {
+	if ((_hasLogEntryPreview || hasViewablePhoto()) && !_previewLink) {
 		const auto contextId = _parent->data()->fullId();
 		if (_data->photo) {
 			_previewLink = std::make_shared<PhotoOpenClickHandler>(
@@ -1587,7 +1588,9 @@ TextState WebPage::textState(QPoint point, StateRequest request) const {
 	if (inPreview) {
 		result.link = _previewLink;
 	} else if (inThumb) {
-		result.link = _openl;
+		result.link = (MG::OpenPreviewMedia() && hasViewablePhoto())
+			? _previewLink
+			: _openl;
 	} else if (_attach) {
 		const auto attachAtTop = hasSponsoredMedia
 			|| (!_siteNameLines && !_titleLines && !_descriptionLines);
@@ -1653,6 +1656,18 @@ TextState WebPage::textState(QPoint point, StateRequest request) const {
 	return result;
 }
 
+// The preview image is the content itself, not the picture of a Telegram
+// object or the still frame of a video that is played elsewhere.
+bool WebPage::hasViewablePhoto() const {
+	return _data->photo
+		&& !_data->document
+		&& (_data->type == WebPageType::Photo
+			|| _data->type == WebPageType::Article
+			|| _data->type == WebPageType::ArticleWithIV)
+		&& !sponsoredData()
+		&& !_parent->data()->isAdminLogEntry();
+}
+
 ClickHandlerPtr WebPage::replaceAttachLink(
 		const ClickHandlerPtr &link) const {
 	if (!_attach->isReadyForOpen()
@@ -1662,7 +1677,8 @@ ClickHandlerPtr WebPage::replaceAttachLink(
 		|| (_data->document
 			&& !_data->document->isWallPaper()
 			&& !_data->document->isTheme())
-		|| !_data->collage.items.empty()) {
+		|| !_data->collage.items.empty()
+		|| (MG::OpenPreviewMedia() && hasViewablePhoto())) {
 		return link;
 	}
 	return _openl;

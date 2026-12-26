@@ -267,6 +267,13 @@ void BuildMediaSection(SectionBuilder &builder) {
 		{ u"stickers"_q, u"recent"_q, u"picker"_q },
 		MG::AllRecentStickers,
 		MG::SetAllRecentStickers);
+	AddBoolToggle(
+		builder,
+		u"mercurygram/open_preview_media"_q,
+		tr::lng_mg_open_preview_media(),
+		{ u"link"_q, u"preview"_q, u"image"_q, u"photo"_q, u"viewer"_q },
+		MG::OpenPreviewMedia,
+		MG::SetOpenPreviewMedia);
 
 	builder.addSkip(st::settingsCheckboxesSkip);
 }

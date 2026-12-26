@@ -118,6 +118,10 @@ void SetLockOnHide(bool value);
 void SetAllRecentStickers(bool value);
 [[nodiscard]] rpl::producer<bool> AllRecentStickersValue();
 
+[[nodiscard]] bool OpenPreviewMedia();
+void SetOpenPreviewMedia(bool value);
+[[nodiscard]] rpl::producer<bool> OpenPreviewMediaValue();
+
 [[nodiscard]] bool MozhiTranslation();
 void SetMozhiTranslation(bool value);
 [[nodiscard]] rpl::producer<bool> MozhiTranslationValue();

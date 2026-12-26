@@ -17,6 +17,7 @@
 
 "lng_mg_hide_premium_promo" = "Ocultar promoción de Premium";
 "lng_mg_all_recent_stickers" = "Mostrar todos los stickers recientes";
+"lng_mg_open_preview_media" = "Abrir las imágenes de vistas previas de enlaces en el visor";
 "lng_mg_lock_on_hide" = "Bloquear al cerrar o minimizar la ventana";
 "lng_mg_launch_folder" = "Carpeta de inicio";
 "lng_mg_user_link_unresolved" = "No se pudo abrir este perfil.";

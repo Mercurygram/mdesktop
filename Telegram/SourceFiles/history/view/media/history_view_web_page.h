@@ -176,6 +176,7 @@ private:
 	[[nodiscard]] Ui::Text::GeometryDescriptor logEntryGeometry(
 		int width) const;
 
+	[[nodiscard]] bool hasViewablePhoto() const;
 	[[nodiscard]] ClickHandlerPtr replaceAttachLink(
 		const ClickHandlerPtr &link) const;
 	[[nodiscard]] bool asArticle() const;
