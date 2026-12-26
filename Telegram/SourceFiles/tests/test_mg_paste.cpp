@@ -14,6 +14,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "core/mg_paste_text.h"
 
+#include "ui/text/text_html_tags.h"
+
 #include <rpl/never.h>
 #include <rpl/producer.h>
 
@@ -65,6 +67,25 @@ void CleansTags(const TextWithTags &text, const TextWithTags &expected) {
 	}
 	Check(cleaned == expected, "tags: " + got);
 	Check(MG::CleanLinksInTags(cleaned) == cleaned, "tags twice: " + got);
+}
+
+void Pastes(const QString &html, const QString &expected) {
+	const auto kept = MG::KeepHtmlWhitespace(html);
+	const auto parsed = TextUtilities::TextWithTagsFromHtml(kept);
+	auto got = parsed ? parsed->text : u"(no formatting)"_q;
+	const auto printable = [](QString text) {
+		return text.replace('\n', "\\n").replace(QChar(0xA0), "~");
+	};
+	Check(
+		got == expected,
+		printable(html)
+			+ " -> \"" + printable(got)
+			+ "\", expected \"" + printable(expected) + '"');
+	Check(MG::KeepHtmlWhitespace(kept) == kept, "twice: " + printable(html));
+}
+
+void Untouched(const QString &html) {
+	Check(MG::KeepHtmlWhitespace(html) == html, "untouched: " + html);
 }
 
 void TestLinksInHtml() {
@@ -128,12 +149,70 @@ void TestLinksInTags() {
 	CleansTags(clean, clean);
 }
 
+void TestWhitespaceStyles() {
+	const auto wrap = [](const QString &style, const QString &inner) {
+		return "<div style=\"" + style + "\">" + inner + "</div>";
+	};
+	const auto sample = u"<b>a</b>\n\n  b"_q;
+	const auto kept = u"a\n\n\u00A0\u00A0b"_q;
+	Pastes(wrap("white-space: pre", sample), kept);
+	Pastes(wrap("color: red; WHITE-SPACE:pre-wrap !important", sample), kept);
+	Pastes(wrap("white-space: break-spaces", sample), kept);
+	Pastes(wrap("white-space-collapse: preserve", sample), kept);
+	Pastes(wrap("white-space: nowrap preserve", sample), kept);
+	Pastes(wrap("font: &quot;A&quot;; white-space: pre", sample), kept);
+	Pastes(wrap("white-space: pre-line", sample), "a\n\nb");
+	Pastes(wrap("white-space: normal", sample), "a b");
+	Pastes(wrap("white-space: pre; white-space: normal", sample), "a b");
+	Pastes(wrap("white-space: pre", "<b>a</b>\r\nb\rc"), "a\nb\nc");
+	Pastes(
+		wrap("white-space: pre", "<b>a</b> b   c\n\td"),
+		u"a b \u00A0\u00A0c\n\u00A0\u00A0\u00A0\u00A0d"_q);
+	Pastes(wrap("white-space: pre", "<b>a </b> b"), u"a \u00A0b"_q);
+	Pastes(wrap("white-space: pre", "<b>a</b>\n") + "<p>b</p>", "a\nb");
+}
+
+void TestWhitespaceNesting() {
+	Pastes(
+		"<div style='white-space:pre'><p><b>a</b>\nb</p></div>\n <p>c\nd</p>",
+		"a\nb\nc d");
+	Pastes(
+		"<div style='white-space:pre'><b>a</b>\nb"
+		"<p style='white-space:normal'>c\nd</p>e\nf</div>",
+		"a\nb\nc d\ne\nf");
+	Pastes(
+		"<div style='white-space:pre'><b>a</b><br>  b<img src=x>\nc</div>",
+		u"a\n\u00A0\u00A0b\nc"_q);
+	Pastes(
+		"<table style='white-space:pre'>\n<tr>\n<td><b>a</b>\nb</td>\n</tr>"
+		"\n</table>",
+		"a\nb");
+}
+
+void TestPreEdges() {
+	Pastes("<b>a</b><pre>\nb\n\n  c\n</pre><p>d</p>", "a\nb\n\n  c\nd");
+	Pastes("<b>a</b><pre><code>\n\nb\n</code>\n</pre>d", "a\nb\nd");
+	Pastes("<b>a</b><pre style='white-space:pre'>b\n  c</pre>", "a\nb\n  c");
+}
+
+void TestWhitespaceUntouched() {
+	Untouched("<b>a</b>\n\n  b");
+	Untouched("<pre>a\n  b</pre>\n c");
+	Untouched("<p style='white-space: normal'>a\n\n  b</p>");
+	Untouched("<div style='white-space: pre-wrap'>a b <b>c</b></div>\n");
+	Untouched("white-space: pre\n\n a <p title='white-space: pre'>\n</p>");
+}
+
 } // namespace
 
 int main(int argc, char *argv[]) {
 	TestLinksInHtml();
 	TestCleanHtmlStays();
 	TestLinksInTags();
+	TestWhitespaceStyles();
+	TestWhitespaceNesting();
+	TestPreEdges();
+	TestWhitespaceUntouched();
 
 	std::cout << "\n" << (gChecks - gFailures) << "/" << gChecks
 		<< " checks passed" << std::endl;

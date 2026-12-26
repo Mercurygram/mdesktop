@@ -16,5 +16,6 @@ namespace MG {
 // running one on its own output changes nothing.
 [[nodiscard]] QString CleanLinksInHtml(const QString &html);
 [[nodiscard]] TextWithTags CleanLinksInTags(const TextWithTags &text);
+[[nodiscard]] QString KeepHtmlWhitespace(const QString &html);
 
 } // namespace MG

@@ -273,6 +273,181 @@ template <typename Callback>
 	return (cleaned == trimmed) ? link : cleaned;
 }
 
+enum class Whitespace {
+	Collapse,
+	KeepBreaks,
+	KeepAll,
+};
+
+struct OpenElement {
+	QString name;
+	Whitespace whitespace = Whitespace::Collapse;
+};
+
+template <std::size_t Size>
+[[nodiscard]] bool IsOneOf(
+		const QString &name,
+		const QStringView (&names)[Size]) {
+	return std::find(std::begin(names), std::end(names), name)
+		!= std::end(names);
+}
+
+[[nodiscard]] bool IsVoidElement(const QString &name) {
+	static constexpr QStringView kNames[] = {
+		u"area", u"base", u"br", u"col", u"embed", u"hr", u"img", u"input",
+		u"link", u"meta", u"param", u"source", u"track", u"wbr",
+	};
+	return IsOneOf(name, kNames);
+}
+
+[[nodiscard]] bool IsBlockElement(const QString &name) {
+	static constexpr QStringView kNames[] = {
+		u"address", u"article", u"aside", u"blockquote", u"dd", u"div",
+		u"dl", u"dt", u"footer", u"h1", u"h2", u"h3", u"h4", u"h5", u"h6",
+		u"header", u"li", u"main", u"ol", u"p", u"pre", u"section",
+		u"table", u"tbody", u"td", u"tfoot", u"th", u"thead", u"tr", u"ul",
+	};
+	return IsOneOf(name, kNames);
+}
+
+// Browsers never render the whitespace between the parts of a table.
+[[nodiscard]] bool IsTableStructure(const QString &name) {
+	static constexpr QStringView kNames[] = {
+		u"table", u"tbody", u"tfoot", u"thead", u"tr", u"colgroup",
+	};
+	return IsOneOf(name, kNames);
+}
+
+[[nodiscard]] Whitespace WhitespaceFromStyle(
+		const QString &style,
+		Whitespace inherited) {
+	static constexpr QStringView kKeepAll[] = {
+		u"pre", u"pre-wrap", u"break-spaces", u"preserve",
+	};
+	static constexpr QStringView kKeepBreaks[] = {
+		u"pre-line", u"preserve-breaks",
+	};
+	static constexpr QStringView kCollapse[] = {
+		u"normal", u"nowrap", u"wrap", u"collapse", u"initial",
+	};
+	auto result = inherited;
+	for (const auto &declaration : style.toLower().split(u';')) {
+		const auto colon = declaration.indexOf(u':');
+		const auto property = declaration.left(colon).trimmed();
+		if (colon < 0
+			|| (property != u"white-space"_q
+				&& property != u"white-space-collapse"_q)) {
+			continue;
+		}
+		const auto value = declaration.mid(colon + 1).replace(u'!', u' ');
+		auto parsed = std::optional<Whitespace>();
+		for (const auto &word : value.simplified().split(u' ')) {
+			if (IsOneOf(word, kKeepAll)) {
+				parsed = Whitespace::KeepAll;
+			} else if (IsOneOf(word, kKeepBreaks)) {
+				parsed = Whitespace::KeepBreaks;
+			} else if (word == u"inherit"_q || word == u"unset"_q) {
+				parsed = inherited;
+			} else if (!parsed && IsOneOf(word, kCollapse)) {
+				parsed = Whitespace::Collapse;
+			}
+		}
+		result = parsed.value_or(result);
+	}
+	return result;
+}
+
+// Drops the newlines right after the opening and right before the closing tag
+// of every <pre>, looking through the inline tags nested at its edges.
+void TrimPreEdges(std::vector<HtmlToken> &tokens) {
+	const auto newline = [](QChar ch) {
+		return (ch == '\n') || (ch == '\r');
+	};
+	const auto trim = [&](int from, int step) {
+		const auto size = int(tokens.size());
+		for (auto i = from; i >= 0 && i < size; i += step) {
+			auto &token = tokens[i];
+			if (token.type == HtmlToken::Type::Tag) {
+				if (token.name == u"pre"_q || token.name == u"br"_q) {
+					return;
+				}
+			} else if (token.type == HtmlToken::Type::Text) {
+				auto &text = token.source;
+				while (!text.isEmpty()
+					&& newline((step > 0) ? text.front() : text.back())) {
+					text.remove((step > 0) ? 0 : (text.size() - 1), 1);
+				}
+				if (!text.isEmpty()) {
+					return;
+				}
+			}
+		}
+	};
+	auto depth = 0;
+	for (auto i = 0, size = int(tokens.size()); i != size; ++i) {
+		if (tokens[i].type != HtmlToken::Type::Tag
+			|| tokens[i].name != u"pre"_q
+			|| tokens[i].selfClosing) {
+			continue;
+		} else if (!tokens[i].closing) {
+			++depth;
+			trim(i + 1, 1);
+		} else if (depth > 0) {
+			--depth;
+			trim(i - 1, -1);
+		}
+	}
+}
+
+// Tracks where the parser would drop a space, across the tags in between.
+struct LineState {
+	bool atStart = true;
+	bool afterSpace = false;
+};
+
+[[nodiscard]] QString KeepWhitespaceInText(
+		const QString &text,
+		Whitespace whitespace,
+		LineState &line) {
+	static const auto kSpace = u"&nbsp;"_q;
+	const auto keepAll = (whitespace == Whitespace::KeepAll);
+	const auto keepBreaks = (whitespace != Whitespace::Collapse);
+	auto result = QString();
+	result.reserve(text.size());
+	for (auto i = 0, size = int(text.size()); i != size; ++i) {
+		const auto ch = text[i];
+		if (keepBreaks && (ch == '\n' || ch == '\r')) {
+			if (ch == '\r' && i + 1 != size && text[i + 1] == '\n') {
+				++i;
+			}
+			result.append(u"<br>"_q);
+			line = LineState();
+		} else if (keepAll && ch == ' ') {
+			if (line.atStart || line.afterSpace) {
+				result.append(kSpace);
+			} else {
+				result.append(ch);
+			}
+			line = { .atStart = false, .afterSpace = true };
+		} else if (keepAll && ch == '\t') {
+			result.append(kSpace.repeated(4));
+			line = { .atStart = false, .afterSpace = true };
+		} else {
+			result.append(ch);
+			if (ch == ' '
+				|| ch == '\t'
+				|| ch == '\n'
+				|| ch == '\r'
+				|| ch == '\f') {
+				line.afterSpace = !line.atStart;
+			} else {
+				line = { .atStart = false, .afterSpace = false };
+			}
+		}
+	}
+	return result;
+}
+
 } // namespace
 
 QString CleanLinksInHtml(const QString &html) {
@@ -333,6 +508,71 @@ TextWithTags CleanLinksInTags(const TextWithTags &text) {
 		});
 	}
 	return result;
+}
+
+QString KeepHtmlWhitespace(const QString &html) {
+	if (!html.contains(u"white-space"_q, Qt::CaseInsensitive)
+		&& !html.contains(u"<pre"_q, Qt::CaseInsensitive)) {
+		return html;
+	}
+	auto tokens = Tokenize(html);
+	TrimPreEdges(tokens);
+
+	auto open = std::vector<OpenElement>();
+	auto line = LineState();
+	auto pre = 0;
+	for (auto &token : tokens) {
+		const auto current = open.empty()
+			? Whitespace::Collapse
+			: open.back().whitespace;
+		if (token.type == HtmlToken::Type::Text) {
+			const auto skip = (pre > 0)
+				|| (!open.empty()
+					&& IsTableStructure(open.back().name)
+					&& token.source.trimmed().isEmpty());
+			if (!skip) {
+				token.source = KeepWhitespaceInText(
+					token.source,
+					current,
+					line);
+			}
+			continue;
+		} else if (token.type != HtmlToken::Type::Tag) {
+			continue;
+		}
+		const auto &name = token.name;
+		if (name == u"br"_q || IsBlockElement(name)) {
+			line = LineState();
+		}
+		if (token.selfClosing || IsVoidElement(name)) {
+			continue;
+		} else if (token.closing) {
+			const auto i = std::find_if(open.rbegin(), open.rend(), [&](
+					const OpenElement &element) {
+				return element.name == name;
+			});
+			if (i != open.rend()) {
+				open.erase(i.base() - 1, open.end());
+			}
+			if (name == u"pre"_q && pre > 0) {
+				--pre;
+			}
+			continue;
+		}
+		const auto style = FindAttribute(token, u"style"_q);
+		const auto raw = (name == u"style"_q) || (name == u"script"_q);
+		open.push_back({ name, raw
+			? Whitespace::Collapse
+			: style
+			? WhitespaceFromStyle(
+				token.source.mid(style->from, style->till - style->from),
+				current)
+			: current });
+		if (name == u"pre"_q) {
+			++pre;
+		}
+	}
+	return Join(tokens);
 }
 
 } // namespace MG

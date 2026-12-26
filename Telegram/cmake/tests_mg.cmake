@@ -143,8 +143,9 @@ set_target_properties(
 
 add_dependencies(Telegram test_mg_url_cleaner)
 
-# Clipboard rewriting before a paste: tracking parameters behind link text.
-# lib_ui comes in for the entity parser, as in test_mg_url_cleaner.
+# Clipboard rewriting before a paste: tracking parameters behind link text and
+# the line breaks a "white-space" style keeps. lib_ui comes in for its HTML
+# parser, which reads the rewritten markup back.
 add_executable(test_mg_paste)
 init_target(test_mg_paste "(tests)")
 

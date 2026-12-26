@@ -45,7 +45,8 @@ bool InsertPreparedPaste(
 	}
 	if (data->hasHtml()) {
 		const auto html = data->html();
-		const auto cleaned = strip ? CleanLinksInHtml(html) : html;
+		const auto cleaned = KeepHtmlWhitespace(
+			strip ? CleanLinksInHtml(html) : html);
 		changed = changed || (cleaned != html);
 		prepared.setHtml(cleaned);
 	}
